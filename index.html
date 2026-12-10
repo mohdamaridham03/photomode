@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo Mode Amar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: terus, ringkas, macam kawan yang tolong siapkan posting
+   IDEA: meja kerja carousel: slaid tersusun, butang simpan, teks siap salin
+   PICTURE: carousel slaid itu sendiri, besar di atas
+   COLOUR and TYPE: putih kertas, hitam, kuning highlighter #FFD43B; Archivo Black + Space Mono
+   LAYOUT: satu lajur untuk telefon: pilih set, slaid, simpan, salin teks */
+:root{color-scheme:light dark;--bg:light-dark(#faf7f0,#141414);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#111,#f3f0e8);--mute:light-dark(#6b6b6b,#a9a59c);--line:light-dark(#e6e1d6,#333);--y:#ffd43b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Mono",ui-monospace,monospace;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:24px 16px 64px}
+h1{font:400 clamp(30px,8vw,42px)/1.05 "Archivo Black",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+h1 mark{background:linear-gradient(transparent 55%,var(--y) 55%);color:inherit;padding:0 4px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:14px}
+.sets{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.sets button{flex:none}
+button{font:700 15px "Space Mono",monospace;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.on,button.main{background:var(--ink);color:var(--bg)}
+button.main{width:100%;font-size:17px;min-height:56px}
+button.y{background:var(--y);color:#111;border-color:#111}
+button:disabled{opacity:.5;cursor:wait}
+.track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:thin}
+.slide{flex:0 0 78%;scroll-snap-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.slide img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#ddd}
+.slide .row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;gap:8px}
+.slide .row span{font-size:13px;color:var(--mute)}
+.slide .row button{min-height:44px;font-size:14px;padding:0 14px}
+.nav{display:flex;gap:8px;justify-content:center;margin:2px 0 16px}
+.nav button{min-width:56px}
+.status{min-height:24px;font-size:14px;color:var(--mute);margin:8px 0 0;text-align:center}
+.status.ok{color:light-dark(#1b7a3a,#7fd69a)}
+.status.busy{font-size:17px;font-weight:700;color:#111;background:var(--y);border:2px solid #111;border-radius:14px;padding:12px 14px;margin-top:12px}
+.status.busy small{display:block;font-weight:400;font-size:13px;margin-top:4px}
+.alt{display:flex;gap:8px;margin-top:10px}.alt button{flex:1;font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+.box h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.box h2 button{min-height:44px;font-size:14px}
+.box pre{white-space:pre-wrap;margin:0;font:14px/1.6 "Space Mono",monospace;overflow-wrap:anywhere}
+.vid video{display:block;width:100%;max-height:70vh;aspect-ratio:3/4;background:#000;border-radius:12px}.vid .alt{margin-top:10px}
+.steps{margin-top:22px;font-size:14px;color:var(--mute);padding-left:20px}
+.steps li{margin-bottom:6px}
+@media(min-width:600px){.slide{flex-basis:46%}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Photo mode <mark>siap post</mark></h1>
+  <p class="sub">Simpan slaid ke telefon, salin tajuk dan caption, terus upload ke TikTok.</p>
+  <div class="sets" id="sets"></div>
+  <div class="track" id="track" tabindex="0" aria-label="Slaid"></div>
+  <div class="nav"><button id="prev" aria-label="Slaid sebelum">&lsaquo;</button><button id="next" aria-label="Slaid seterusnya">&rsaquo;</button></div>
+  <button class="main y" id="all">Tekan sekali: simpan SEMUA gambar</button>
+    <p class="status" id="st" role="status"></p>
+
+  <div class="box vid" id="vidbox" hidden><h2>Video TikTok</h2><video id="vid" controls playsinline loop muted preload="metadata"></video><div class="alt"><button class="main" id="savevid">Simpan video</button></div><p class="status" style="text-align:left">Video senyap. Pilih lagu dalam TikTok.</p></div>
+  <div class="box"><h2>Tajuk <button class="y" data-copy="title">Salin</button></h2><pre id="title"></pre></div>
+  <div class="box"><h2>Caption + hashtag <button class="y" data-copy="cap">Salin</button></h2><pre id="cap"></pre></div>
+
+  <ol class="steps">
+    <li>Buka halaman ini dalam <b>Safari</b> (iPhone) atau <b>Chrome</b> (Android).</li>
+    <li>Tunggu gambar slaid keluar, kemudian tekan butang kuning sekali sahaja.</li>
+    <li>Menu kongsi keluar: pilih <b>Save X Images</b> (iPhone) atau <b>Gallery / Photos</b> (Android). Semua slaid terus masuk Galeri.</li>
+    <li>Tekan <b>Salin</b> pada caption, buka TikTok, pilih Photo, pilih slaid ikut nombor, tampal caption.</li>
+  </ol>
+</main>
+<script>
+{
+// Tambah set baru di atas sekali untuk photo mode akan datang.
+const SETS=[
+ {id:"10-cara-kurangkan-kos",name:"10 cara kurangkan kos",n:7,r:"3/4",video:true,
+  title:"10 Cara Kurangkan Kos Hidup Anak Muda",
+  caption:"Kos hidup makin naik, tapi selalunya yang buat duit cepat habis ialah tabiat kecil kita sendiri 💸\n\n10 cara kurangkan kos hidup anak muda:\n1. Tak perlu beli baju baru setiap tahun\n2. Cukup beli bila perlu sahaja\n3. Kurangkan lepak kedai kopi fancy\n4. Masak walaupun penat\n5. Unfollow akaun yang buat anda rasa nak berbelanja\n6. Guna barang sampai habis\n7. Jangan biasakan hutang lifestyle\n8. Kurangkan \"reward diri\" yang mahal\n9. Pakai apa yang ada\n10. Simpan dulu, baru belanja\n\nTak perlu buat semua sekali. Mula dengan 1 atau 2 dulu.\n\nAnda paling susah nak buat yang nombor berapa? Komen bawah 👇",
+  tags:"#koshidup #tipskewangan #anakmuda #simpanduit #fypmalaysia"},
+ {id:"tips-makan-gaji",name:"Tips makan gaji",n:7,r:"3/4",video:true,
+  title:"Tips Untuk Yang Makan Gaji",
+  caption:"Gaji masuk, gaji keluar, akhir bulan tinggal sikit je? Ramai yang makan gaji masih gagal buat tips ni 😅\n\nTips untuk yang makan gaji:\n1. Dapat gaji, terus simpan 20% dulu\n2. Diversify simpanan: 10% duit (TH/ASB) untuk short term, 10% emas untuk long term\n3. Simpan emas untuk kahwin, umrah/haji dan rumah sebab nilainya naik bila harga barang naik\n\nAnda dah mula simpan berapa % daripada gaji? Komen bawah 👇\n\nNak mula simpan emas? Isi borang sign up, saya bantu 📌",
+  tags:"#makangaji #tipskewangan #simpanemas #publicgold #fypmalaysia"},
+ {id:"5-tips-tidak-muflis",name:"5 tips tidak muflis",n:6,r:"3/4",video:true,
+  title:"5 Tips Untuk Tidak Muflis Di Usia Muda !!",
+  caption:"Muda bukan alasan untuk biar kewangan terabai. Tabiat kecil hari ini yang tentukan kewangan kita 10 tahun lagi 💡\n\n5 tips untuk tidak muflis di usia muda:\n1. Beza kan kehendak & keperluan\n2. Guna kaedah 24 jam\n3. Bawa bekal & air sendiri\n4. Simpan dulu, baru berbelanja\n5. Elakkan kejar gaya hidup orang lain\n\nAnda dah amalkan yang mana satu? Komen bawah 👇\n\nNak mula simpan emas? Rujuk pinned video saya 📌",
+  tags:"#tipskewangan #muflis #simpanan #publicgold #fypmalaysia"},
+ {id:"sebelum-30-checklist",name:"Before 30 checklist",n:10,r:"3/4",video:true,
+  title:"I wish I will complete this before 30",
+  caption:"4 perkara yang saya nak capai sebelum umur 30. Let's hustle from now 💪\n\n1. Dah ada simpanan atleast RM10,000\n2. Dana kecemasan (minima 3 bulan gaji)\n3. Ada aset sendiri (Emas, rumah atau tanah)\n4. Kewangan yang stabil\n\nUmur dah lebih 30? Mestilah boleh lagi simpan emas, sebab emas ini ibarat insurans kekayaan & semua orang boleh simpan.\n\nAnda dah tick yang mana satu? Komen bawah 👇\n\nNak saya guide simpan emas? Rujuk Bio saya untuk bermula 📌",
+  tags:"#before30 #simpanan #simpanemas #publicgold #fypmalaysia"},
+ {id:"tips-elak-tiada-simpanan",name:"Tips elak tiada simpanan",n:5,r:"3/4",video:true,
+  title:"Tips Elak Jadi 61% Rakyat Malaysia Yang Tiada Simpanan Atleast RM1,000",
+  caption:"Ramai orang dah kerja bertahun-tahun, tapi simpanan RM1,000 pun tak ada. Jangan jadi sebahagian daripada 61% tu 🙏\n\n8 tips yang kita boleh mula hari ini:\n1. Turunkan gaya hidup\n2. Simpan atleast 10% daripada gaji\n3. Berhenti buat hutang baharu\n4. Target simpanan kecemasan 3 bulan gaji\n5. Susah simpan duit? Cuba simpan emas\n6. Melabur dulu pada ilmu\n7. Usahakan bebas hutang\n8. Cari circle yang betul\n\nAnda dah buat yang mana satu? Komen bawah 👇\n\nNak mula simpan emas? Rujuk pinned video saya 📌",
+  tags:"#tipskewangan #simpanan #simpanemas #publicgold #fypmalaysia"},
+ {id:"life-hack-student",name:"Life hack student",n:7,r:"3/4",video:true,
+  title:"Life hack duit zaman student",
+  caption:"Zaman student bukan alasan untuk tak pandai urus duit. Sebenarnya, inilah masa terbaik untuk mula 📚\n\n5 tabiat kecil yang kita patut mula:\n1. Duit masuk, simpan dulu (RM5 pun dah kira mula)\n2. Pecahkan bajet ikut minggu\n3. Tunggu 24 jam sebelum checkout\n4. Ada tabung kecemasan sendiri\n5. Kenali emas untuk simpanan jangka panjang\n\nHarga emas turun naik dan ada beza beli dengan jual, jadi ia bukan jalan cepat kaya. Tapi untuk simpanan jangka panjang, ia antara pilihan yang patut kita kenal.\n\nAnda dah buat yang nombor berapa? Komen bawah 👇\n\nNak tahu cara mula simpan emas? Rujuk pinned video saya 📌",
+  tags:"#lifehackstudent #tipskewangan #simpanemas #publicgold #fypmalaysia"},
+ {id:"urus-gaji-2000",name:"Urus gaji RM2000",n:6,r:"3/4",video:true,
+  title:"Gaji RM2000, cukup ke tak?",
+  caption:"Ramai cakap gaji RM2000 tak cukup. Tapi selalunya masalah bukan pada jumlah, masalah pada plan 😅\n\nCuba bahagi macam ni:\n70% komitmen (RM1,400)\n10% reward diri (RM200)\n20% simpanan (RM400)\n\nDan jangan simpan semua dalam tunai. Asingkan sebahagian dalam emas, RM100 pun dah boleh mula.\n\nAnda guna formula apa sekarang? Komen bawah 👇\n\nNak mula simpan emas? Rujuk pinned video saya 📌",
+  tags:"#urusgaji #simpanemas #publicgold #tipskewangan #fypmalaysia"},
+ {id:"3-perkara-miskin",name:"3 perkara memiskinkan",n:6,r:"3/4",video:true,
+  title:"Hati - hati 3 Perkara Yang Memiskinkan Kita",
+  caption:"Ramai rasa duit tak cukup sebab gaji kecil. Padahal kadang-kadang, bocornya datang dari tabiat kecil yang kita ulang setiap bulan 😅\n\nSelf reward yang melampau, langganan yang jarang guna, dan rasa \"aku okay je\" sampai tak ada simpanan langsung.\n\nAnda tengah buat yang mana satu? Jujur, komen bawah 👇\n\nNak mula bina simpanan dengan emas? Rujuk pinned video saya 📌",
+  tags:"#simpanemas #publicgold #tipskewangan #urusgaji #fypmalaysia"},
+ {id:"umur-30-aset",name:"Aset sebelum 30",n:6,r:"3/4",video:true,
+  title:"Nak ada aset sebelum umur 30?",
+  caption:"Umur 30 bukan garis penamat. Tapi makin awal kita mula, makin ringan perjalanannya.\n\nNi 3 tabiat yang kita patut pegang:\n1. Simpan dulu, baru belanja\n2. Belajar ilmu urus duit sendiri\n3. Tukar sebahagian simpanan jadi emas 999\n\nNak mula simpan emas? Di Public Gold, anda boleh mula seminima RM100 ikut bajet sendiri. Rujuk pinned video saya untuk langkah mudah bermula 📌\n\nSave post ni untuk rujukan nanti 🤍",
+  tags:"#simpanemas #publicgold #tipskewangan #asetsendiri #fypmalaysia"},
+ {id:"genz-silap-duit",name:"Gen Z: jangan ulang",n:7,r:"3/4",video:true,
+  title:"Gen Z, jangan ulang kesilapan yang sama",
+  caption:"Gaji pertama masuk, rasa nak beli semua benda. Saya faham 😅\n\nTapi ramai sebelum kita tersepit sebab ikut gaya hidup, bukan ikut kemampuan.\n\nNi 5 tabiat duit yang patut kita pegang. Nampak simple, tapi kalau konsisten, hidup jauh lebih tenang nanti.\n\nAnda dah amalkan yang mana satu? Komen bawah 👇\n\nSave post ni dan share dengan kawan Gen Z anda 📌",
+  tags:"#genz #simpanduit #tipskewangan #kewanganperibadi #fypmalaysia"},
+ {id:"emas-sendiri-gap",name:"Emas sendiri atau GAP",n:6,r:"3/4",video:true,
+  title:"Simpan emas sendiri atau dalam GAP?",
+  caption:"Soalan ni paling kerap kami terima. Nak beli emas fizikal terus, atau simpan dalam GAP dulu? 🤔\n\nGAP ni macam tabung emas dalam app. Masuk sikit-sikit, baki dikira dalam gram, dan tiada caj simpanan.\n\nEmas fizikal pula anda pegang sendiri. Dinar atau gold bar, saiz ikut bajet anda.\n\nDua-dua tetap emas. Yang penting, mula. Anda pilih yang mana? Komen bawah 👇\n\nNak mula? Rujuk pinned video saya 📌",
+  tags:"#simpanemas #publicgold #gap #emasfizikal #fypmalaysia"},
+ {id:"pg-untuk-siapa",name:"PG untuk siapa",n:6,r:"3/4",video:true,
+  title:"Public Gold ni sebenarnya untuk siapa?",
+  caption:"Ramai nak simpan emas sebab nak untung cepat. Harga turun sikit, terus panik, terus jual 😅\n\nSebenarnya orang beli emas ni ada 3 jenis. Beli sekali je, main naik turun macam saham, atau simpan sikit-sikit secara konsisten.\n\nPublic Gold ada kilang emas sendiri, dan memang sesuai untuk jenis yang ketiga.\n\nAwak jenis yang mana? Komen bawah 👇 Nak mula? Rujuk pinned video saya 📌",
+  tags:"#publicgold #simpanemas #emas #pelaburanemas #fypmalaysia"},
+ {id:"tunggu-kaya",name:"Tunggu kaya dulu",n:5,
+  title:"Tunggu kaya dulu, baru nak simpan emas?",
+  caption:"Ramai fikir simpan emas ni untuk orang berduit je. Last-last, tak mula langsung 😅\n\nPadahal RM100 sebulan pun, setahun dah RM1,200 jadi emas. Tak perlu tunggu kaya. Mula kecil, tapi konsisten.\n\nNak tahu macam mana nak mula? Rujuk pinned video saya 📌",
+  tags:"#simpanemas #emas #publicgold #gap #simpanan #kewangan #tipskewangan #pelaburanemas #emas999 #fyp #fypmalaysia"}
+];
+const BL="⠀";
+const $=id=>document.getElementById(id);
+const st=$("st"),track=$("track");
+let cur=SETS[0],dl=null;
+const files=s=>Array.from({length:s.n},(_,i)=>({url:`sets/${s.id}/slide${i+1}.png`,name:`${s.id}-${i+1}.png`}));
+const capText=s=>(s.caption+"\n\n"+s.tags).split("\n").map(l=>l.trim()===""?BL:l).join("\n");
+let busyNow=false;
+const say=(t,ok)=>{if(busyNow&&!ok){st.innerHTML="";st.append(t);const sm=document.createElement("small");sm.textContent="Jangan keluar dari halaman ini sampai siap. Kalau terkeluar, buka semula: ia sambung sendiri.";st.append(sm);st.className="status busy"}else{st.textContent=t;st.className="status"+(ok?" ok":"")}};
+// Tunggu ikut jam sebenar (bukan kiraan), dan hanya teruskan bila halaman sedang dilihat.
+async function waitVisible(){while(document.hidden)await sleep(400)}
+async function waitSec(sec,label){const end=Date.now()+sec*1000;for(;;){const left=Math.ceil((end-Date.now())/1000);if(left<=0){await waitVisible();return}say(`${label}Tunggu ${left} saat, nanti sambung sendiri…`);await sleep(500)}}
+
+function render(){
+  $("sets").innerHTML=SETS.map((s,i)=>`<button data-set="${i}" class="${s===cur?"on":""}">${s.name}</button>`).join("");
+  $("sets").hidden=SETS.length<2;
+  track.innerHTML=files(cur).map((f,i)=>`<div class="slide"><img style="aspect-ratio:${cur.r||'4/5'}" src="${f.url}" alt="Slaid ${i+1}" loading="${i<2?"eager":"lazy"}"><div class="row"><span>${i+1} / ${cur.n}</span><button data-one="${i}">Simpan</button></div></div>`).join("");
+  $("vidbox").hidden=!cur.video;if(cur.video){$("vid").src=`sets/${cur.id}/video.mp4`}else{$("vid").removeAttribute("src")}
+  $("title").textContent=cur.title;
+  $("cap").textContent=cur.caption+"\n\n"+cur.tags;
+  savedOf(cur).forEach(i=>{const b=track.querySelector(`[data-one="${i}"]`);if(b)b.textContent="Disimpan ✓"});
+  prefetch(cur);
+  say("");
+}
+const cache={};
+async function blobOf(u){if(!cache[u])cache[u]=fetch(u).then(r=>{if(!r.ok)throw new Error("fetch");return r.blob()}).catch(e=>{delete cache[u];throw e});return cache[u]}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const savedBy={};
+const LS=k=>{try{return JSON.parse(localStorage.getItem("pm-saved-"+k)||"[]")}catch(_){return[]}};
+const savedOf=s=>savedBy[s.id]||(savedBy[s.id]=new Set(LS(s.id)));
+const persist=s=>{try{localStorage.setItem("pm-saved-"+s.id,JSON.stringify([...savedOf(s)]))}catch(_){}};
+const ready={},zips={};
+function prefetch(s){
+  if(ready[s.id])return;
+  Promise.all(files(s).map(f=>blobOf(f.url).then(b=>new File([b],f.name,{type:"image/png"})))).then(fl=>{ready[s.id]=fl}).catch(()=>{});
+}
+async function zipOf(s){
+  if(!zips[s.id])zips[s.id]=(async()=>{
+    const list=[];for(const f of files(s))list.push({name:f.name,data:new Uint8Array(await (await blobOf(f.url)).arrayBuffer())});
+    return makeZip(list);
+  })().catch(e=>{delete zips[s.id];throw e});
+  return zips[s.id];
+}
+// Platform hadkan ~5 simpanan berturut-turut (rate_limited). Tunggu, kemudian cuba lagi sendiri.
+async function saveWait(i,label){
+  // Cuba terlalu kerap boleh panjangkan had. Tunggu lama sekali (65s), kemudian 20s setiap kali, sampai ~5 minit.
+  const waits=[65,20,20,20,20,20,20,20,20,20,20,20];
+  for(let a=0;;a++){
+    try{return await saveOne(i)}
+    catch(err){
+      if(!(err&&err.code==="rate_limited")||a>=waits.length)throw err;
+      await waitSec(waits[a],label);
+    }
+  }
+}
+function markSaved(i){const s=savedOf(cur);s.add(i);persist(cur);const b=track.querySelector(`[data-one="${i}"]`);if(b)b.textContent="Disimpan ✓"}
+async function saveOne(i){
+  {const fl=ready[cur.id];const f1=fl&&fl[i];
+   if(f1&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f1]})){try{await navigator.share({files:[f1]});return true}catch(err){if(err&&err.name==="AbortError")throw {code:"declined"}}}}
+  if(!dl){say("Simpan tak boleh dalam paparan ini. Tekan lama pada gambar dan pilih Save Image.");return false}
+  const f=files(cur)[i];
+  await waitVisible();
+  await dl.save({filename:f.name,data:await blobOf(f.url)});
+  return true;
+}
+function errMsg(e){
+  const c=e&&e.code;
+  if(c==="declined")return "Dibatalkan.";
+  if(c==="host_unavailable")return "App ini tak boleh simpan fail. Buka link ni dalam browser (Safari/Chrome).";
+  if(c==="rate_limited")return "Had simpanan masih penuh. Tunggu sekejap.";
+  return "Tak dapat simpan. Tekan lama pada gambar dan pilih Save Image.";
+}
+// --- zip (store, tanpa mampatan) ---
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function makeZip(list){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const {name,data} of list){
+    const nm=enc.encode(name),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+data.length;
+  }
+  const size=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,list.length,true);e.setUint16(10,list.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)]);
+}
+
+$("sets").addEventListener("click",e=>{const b=e.target.closest("[data-set]");if(!b)return;cur=SETS[+b.dataset.set];$("all").textContent="Tekan sekali: simpan SEMUA gambar";render()});
+track.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-one]");if(!b)return;
+  const i=+b.dataset.one;b.disabled=true;
+  try{if(await saveWait(i,`Slaid ${i+1}: `)){markSaved(i);say(`Slaid ${i+1} disimpan.`,true)}}
+  catch(err){say(errMsg(err))}
+  b.disabled=false;
+});
+let busyAll=false;
+// SATU tekan = semua slaid. 1) Senarai kongsi dengan semua fail (Save N Images). 2) Jika tak dibenarkan: satu fail zip, satu pengesahan.
+$("all").addEventListener("click",e=>{
+  if(busyAll)return;
+  const b=e.currentTarget,s=cur,fl=ready[s.id];
+  if(!fl&&navigator.share){prefetch(s);say("Gambar sedang disediakan, tunggu 2-3 saat dan tekan lagi.");return}
+  let shareOk=false;
+  try{shareOk=!!(fl&&navigator.share&&navigator.canShare&&navigator.canShare({files:fl}))}catch(_){}
+  busyAll=true;b.disabled=true;
+  const done=()=>{busyAll=false;b.disabled=false};
+  if(shareOk){
+    // Panggil share terus dalam tekanan (tanpa await sebelum ini) supaya iPhone benarkan.
+    let p;try{p=navigator.share({files:fl})}catch(err){p=Promise.reject(err)}
+    p.then(()=>{say(`Semua ${s.n} slaid dihantar. Sekarang salin caption di bawah.`,true);done()})
+     .catch(err=>{if(err&&err.name==="AbortError"){say("Dibatalkan.");done()}else{saveZip(s).finally(done)}});
+    setTimeout(()=>{busyAll=false;b.disabled=false},4000);
+    return;
+  }
+  saveZip(s).finally(done);
+});
+async function saveZip(s){
+  if(!dl){say("Simpan tak boleh dalam paparan ini. Buka link ni dalam Safari/Chrome.");return}
+  try{
+    say("Sediakan semua slaid…");
+    const z=await zipOf(s);
+    say("Sahkan simpanan (sekali sahaja)…");
+    await dl.save({filename:`photomode-${s.id}.zip`,data:z});
+    say(`Semua ${s.n} slaid disimpan dalam satu zip. Buka app Files, tekan zip itu, Select All, Share, Save Images.`,true);
+  }catch(err){say(errMsg(err))}
+}
+$("savevid").addEventListener("click",async e=>{
+  const b=e.currentTarget;b.disabled=true;say("Sediakan video…");
+  const name=`${cur.id}-video.mp4`,url=`sets/${cur.id}/video.mp4`;
+  try{
+    const blob=await blobOf(url);
+    const f=new File([blob],name,{type:"video/mp4"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});say("Video siap. Salin caption di bawah.",true);b.disabled=false;return}
+      catch(err){if(err&&err.name==="AbortError"){say("Dibatalkan.");b.disabled=false;return}}
+    }
+    if(!dl){say("Tekan lama pada video dan pilih simpan.");b.disabled=false;return}
+    await dl.save({filename:name,data:blob});say("Video disimpan.",true);
+  }catch(err){say(errMsg(err))}
+  b.disabled=false;
+});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]");if(!b)return;
+  const txt=b.dataset.copy==="title"?cur.title:capText(cur);
+  try{await navigator.clipboard.writeText(txt)}
+  catch(_){const t=document.createElement("textarea");t.value=txt;document.body.append(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}
+  const o=b.textContent;b.textContent="Disalin ✓";setTimeout(()=>b.textContent=o,1600);
+});
+const step=d=>{const w=track.firstElementChild?track.firstElementChild.offsetWidth+12:300;track.scrollBy({left:d*w,behavior:"smooth"})};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+track.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+
+render();
+dl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement("a");a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:"saved"}}};
+}
+</script>
+</body>
+</html>
